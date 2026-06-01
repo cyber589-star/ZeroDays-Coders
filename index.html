@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroDays Coder &ndash; Digital Solutions Team</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { kanit: ['Kanit', 'sans-serif'] } } } };
+  </script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body,#root{background:#0C0C0C;font-family:'Kanit',sans-serif}
+    #root{overflow-x:clip}
+    .hero-heading{background:linear-gradient(180deg,#646973 0%,#BBCCD7 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    @keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeNav{to{opacity:1}}
+    .anim-fade{opacity:0;transform:translateY(30px);animation:fadeUp .7s forwards}
+    .anim-nav{opacity:0;animation:fadeNav .5s forwards}
+    .marquee-row{will-change:transform}
+    .char-box{display:inline-block;position:relative}
+    .char-phantom{visibility:hidden}
+    .char-anim{position:absolute;inset:0;opacity:0.2;transition:opacity .01s}
+    ::-webkit-scrollbar{width:5px}
+    ::-webkit-scrollbar-track{background:#0C0C0C}
+    ::-webkit-scrollbar-thumb{background:#B600A8;border-radius:3px}
+    #physics-canvas{position:absolute;inset:0;z-index:5;pointer-events:none}
+    .contact-input{width:100%;padding:.875rem 1.25rem;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);color:#D7E2EA;font-family:'Kanit',sans-serif;transition:all .3s ease;outline:none;font-size:.95rem}
+    .contact-input:focus{border-color:#B600A8;box-shadow:0 0 0 3px rgba(182,0,168,0.1)}
+    .contact-input::placeholder{color:rgba(215,226,234,0.2)}
+    @media(max-width:640px){
+      .hero-heading-mobile{font-size:13vw !important}
+      .about-avatar{width:80px !important;height:80px !important}
+    }
+  </style>
+</head>
+<body class="font-kanit">
+  <div id="root"></div>
+  <script>
+    // ─── DATA ───
+    const NAV = ['About','Services','Projects','Contact'];
+
+    const GIFS_R1 = [
+      'https://motionsites.ai/assets/hero-space-voyage-preview-eECLH3Yc.gif',
+      'https://motionsites.ai/assets/hero-codenest-preview-Cgppc2qV.gif',
+      'https://motionsites.ai/assets/hero-vex-ventures-preview-BczMFIiw.gif',
+      'https://motionsites.ai/assets/hero-stellar-ai-v2-preview-DjvxjG3C.gif',
+      'https://motionsites.ai/assets/hero-asme-preview-B_nGDnTP.gif',
+      'https://motionsites.ai/assets/hero-transform-data-preview-Cx5OU29N.gif',
+      'https://motionsites.ai/assets/hero-vitara-preview-Cjz2QYyU.gif',
+      'https://motionsites.ai/assets/hero-terra-preview-BFjrCr7T.gif',
+      'https://motionsites.ai/assets/hero-skyelite-preview-DHaZIgUv.gif',
+      'https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif',
+      'https://motionsites.ai/assets/hero-designpro-preview-D8c5_een.gif',
+    ];
+    const GIFS_R2 = [
+      'https://motionsites.ai/assets/hero-stellar-ai-preview-D3HL6bw1.gif',
+      'https://motionsites.ai/assets/hero-xportfolio-preview-D4A8maiC.gif',
+      'https://motionsites.ai/assets/hero-orbit-web3-preview-BXt4OttD.gif',
+      'https://motionsites.ai/assets/hero-nexora-preview-cx5HmUgo.gif',
+      'https://motionsites.ai/assets/hero-evr-ventures-preview-DZxeVFEX.gif',
+      'https://motionsites.ai/assets/hero-planet-orbit-preview-DWAP8Z1P.gif',
+      'https://motionsites.ai/assets/hero-new-era-preview-CocuDUm9.gif',
+      'https://motionsites.ai/assets/hero-wealth-preview-B70idl_u.gif',
+      'https://motionsites.ai/assets/hero-luminex-preview-CxOP7ce6.gif',
+      'https://motionsites.ai/assets/hero-celestia-preview-0yO3jXO8.gif',
+    ];
+
+    const SVCS = [
+      { num:'01', title:'Full Stack Dev', desc:'End-to-end web applications built with modern frameworks — from database design to polished frontend interfaces.' },
+      { num:'02', title:'Frontend & Backend', desc:'Responsive, pixel-perfect UIs paired with scalable server architecture, REST APIs, and secure data handling.' },
+      { num:'03', title:'Web Design', desc:'Clean, modern, conversion-focused websites with attention to layout, typography, and user experience.' },
+      { num:'04', title:'Lead Generation', desc:'Strategic outreach campaigns that identify, qualify, and deliver high-intent prospects ready to convert.' },
+      { num:'05', title:'Cold Calling', desc:'Professional phone-based engagement that turns cold contacts into warm conversations and booked appointments.' },
+    ];
+
+    const PROJS = [
+      { num:'01', title:'Aisha Silk Factory', cat:'eCommerce', desc:'A modern and professional eCommerce website for showcasing and selling premium silk products online.',
+        live:'https://www.aishasilkfactory.com/home',
+        img1:'hss.PNG', img2:'Untitle.png' },
+      { num:'02', title:'Modern Business Landing Page', cat:'Landing Page', desc:'A responsive and high-converting business website built with modern web technologies and clean UI/UX.',
+        live:'https://famous-meerkat-00313b.netlify.app/',
+        img1:'Capturexshx.PNG', img2:'jxh.PNG' },
+    ];
+
+    const ABOUT_TEXT = "ZeroDays Coder is a two-person powerhouse. Rehan builds modern web applications from frontend to database. Masroor generates qualified leads and turns conversations into clients. Together we help businesses grow — from code to conversation.";
+
+    // ─── BUILD ───
+    const root = document.getElementById('root');
+    const ks = document.createElement('style');
+    ks.textContent = '@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}@keyframes fadeNav{to{opacity:1}}';
+    document.head.appendChild(ks);
+
+    // ========== HERO ==========
+    const hero = document.createElement('section');
+    hero.className = 'h-screen flex flex-col overflow-x-clip relative';
+
+    const nav = document.createElement('nav');
+    nav.className = 'flex items-center justify-between px-6 md:px-10 pt-6 md:pt-8 z-20 relative';
+    nav.innerHTML = `<a href="/" class="shrink-0"><img src="nacl.png" alt="ZeroDays Coder" class="h-8 sm:h-10 md:h-14" /></a><div class="flex items-center gap-5 sm:gap-6 md:gap-10 lg:gap-14">${NAV.map((l,i)=>`<a href="#${l.toLowerCase()}" class="text-[#D7E2EA] font-medium uppercase tracking-wider text-xs sm:text-sm md:text-lg lg:text-[1.4rem] hover:opacity-70 transition-opacity duration-200 anim-nav" style="animation-delay:${i*0.05}s">${l}</a>`).join('')}</div>`;
+    hero.appendChild(nav);
+
+    const hc = document.createElement('div');
+    hc.className = 'flex-1 flex flex-col justify-center relative overflow-hidden';
+
+    const canvas = document.createElement('canvas');
+    canvas.id = 'physics-canvas';
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    hc.appendChild(canvas);
+
+    const hw = document.createElement('div');
+    hw.className = 'overflow-hidden relative z-10 px-2 sm:px-0';
+    hw.innerHTML = `<h1 class="hero-heading font-black uppercase tracking-tight leading-none w-full text-center sm:text-left text-[13vw] sm:text-[14vw] md:text-[15vw] lg:text-[16vw] mt-8 sm:mt-4 md:-mt-3 anim-fade" style="animation-delay:.15s;line-height:0.95">ZeroDays<br /><span class="block -mt-2 sm:-mt-3">Coder</span></h1>`;
+    hc.appendChild(hw);
+
+    const bb = document.createElement('div');
+    bb.className = 'flex flex-col sm:flex-row items-start sm:items-end justify-between pb-6 sm:pb-8 md:pb-10 px-6 md:px-10 relative z-30 gap-4 sm:gap-0';
+    bb.innerHTML = `
+      <p class="text-[#D7E2EA] font-light uppercase tracking-wide leading-snug anim-fade max-w-[90%] sm:max-w-none" style="font-size:clamp(.65rem,1.2vw,1.5rem);max-width:min(160px,220px,260px);animation-delay:.35s">development meets lead generation — code from rehan, conversations from masroor</p>
+      <button class="contact-btn rounded-full font-medium uppercase tracking-widest text-white px-6 py-2.5 sm:px-10 sm:py-3.5 md:px-12 md:py-4 text-xs sm:text-sm md:text-base anim-fade shrink-0" style="animation-delay:.5s;background:linear-gradient(123deg,#18011F 7%,#B600A8 37%,#7621B0 72%,#BE4C00 100%);box-shadow:0 4px 4px rgba(181,1,167,.25),4px 4px 12px #7721B1 inset;outline:2px solid white;outline-offset:-3px">Contact Us</button>`;
+    hc.appendChild(bb);
+    hero.appendChild(hc);
+    root.appendChild(hero);
+
+    // ========== PHYSICS ENGINE ==========
+    const ctx = canvas.getContext('2d');
+    const imgs = { rehan: new Image(), masroor: new Image() };
+    imgs.rehan.src = 'rehan.png';
+    imgs.masroor.src = 'masroor.png';
+
+    const balls = [];
+
+    function initBalls() {
+      const w = canvas.width, h = canvas.height;
+      const radius = Math.min(w, h) * 0.085;
+      const speed = Math.min(w, h) * 0.005;
+      balls.length = 0;
+      balls.push({
+        x: w * 0.2, y: h * 0.25,
+        vx: speed * 0.7, vy: speed * 0.6,
+        r: radius, img: imgs.rehan,
+      });
+      balls.push({
+        x: w * 0.8, y: h * 0.35,
+        vx: -speed * 0.6, vy: speed * 0.8,
+        r: radius, img: imgs.masroor,
+      });
+    }
+
+    function resizeCanvas() {
+      const rect = hero.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      if (balls.length === 0) initBalls();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function physicsTick() {
+      const w = canvas.width, h = canvas.height;
+      const damping = 0.998;
+      for (const b of balls) {
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vx *= damping;
+        b.vy *= damping;
+        const maxSpeed = Math.min(w, h) * 0.009;
+        const spd = Math.sqrt(b.vx*b.vx + b.vy*b.vy);
+        if (spd > maxSpeed) { b.vx *= maxSpeed/spd; b.vy *= maxSpeed/spd; }
+        if (spd < 0.5 && Math.random() < 0.003) { b.vx += (Math.random()-0.5)*1.2; b.vy += (Math.random()-0.5)*1.2; }
+        // wall bounce
+        if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.95; }
+        if (b.x + b.r > w) { b.x = w - b.r; b.vx = -Math.abs(b.vx) * 0.95; }
+        if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy) * 0.95; }
+        if (b.y + b.r > h) { b.y = h - b.r; b.vy = -Math.abs(b.vy) * 0.95; }
+      }
+      // ball-ball collision
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i+1; j < balls.length; j++) {
+          const a = balls[i], b = balls[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          const minDist = a.r + b.r;
+          if (dist < minDist && dist > 0.001) {
+            const overlap = minDist - dist;
+            const nx = dx/dist, ny = dy/dist;
+            a.x -= nx * overlap/2; a.y -= ny * overlap/2;
+            b.x += nx * overlap/2; b.y += ny * overlap/2;
+            const relVx = a.vx - b.vx, relVy = a.vy - b.vy;
+            const relVn = relVx*nx + relVy*ny;
+            if (relVn > 0) {
+              const impulse = relVn * 0.85;
+              a.vx -= impulse * nx; a.vy -= impulse * ny;
+              b.vx += impulse * nx; b.vy += impulse * ny;
+            }
+          }
+        }
+      }
+    }
+
+    function drawAvatars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const b of balls) {
+        const d = b.r * 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(b.img, b.x - b.r, b.y - b.r, d, d);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // subtle glow
+        const grad = ctx.createRadialGradient(b.x, b.y, b.r*0.8, b.x, b.y, b.r*1.3);
+        grad.addColorStop(0, 'rgba(182,0,168,0)');
+        grad.addColorStop(1, 'rgba(182,0,168,0.06)');
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r*1.3, 0, Math.PI*2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+    }
+
+    function loop() {
+      physicsTick();
+      drawAvatars();
+      requestAnimationFrame(loop);
+    }
+
+    let loadedCount = 0;
+    const onLoad = () => { loadedCount++; if (loadedCount >= 2) { resizeCanvas(); initBalls(); loop(); } };
+    imgs.rehan.onload = onLoad;
+    imgs.masroor.onload = onLoad;
+    if (imgs.rehan.complete) onLoad();
+    if (imgs.masroor.complete) onLoad();
+
+    // ========== MARQUEE ==========
+    const mq = document.createElement('section');
+    mq.className = 'bg-[#0C0C0C] pt-24 sm:pt-32 md:pt-40 pb-10 overflow-hidden';
+    const t1 = [...GIFS_R1,...GIFS_R1,...GIFS_R1];
+    const t2 = [...GIFS_R2,...GIFS_R2,...GIFS_R2];
+    const r1 = document.createElement('div');
+    r1.className = 'marquee-row flex gap-3 mb-3';
+    r1.innerHTML = t1.map(u=>`<img src="${u}" alt="" loading="lazy" class="w-[300px] sm:w-[420px] h-[200px] sm:h-[270px] rounded-2xl object-cover shrink-0" />`).join('');
+    const r2 = document.createElement('div');
+    r2.className = 'marquee-row flex gap-3';
+    r2.innerHTML = t2.map(u=>`<img src="${u}" alt="" loading="lazy" class="w-[300px] sm:w-[420px] h-[200px] sm:h-[270px] rounded-2xl object-cover shrink-0" />`).join('');
+    mq.appendChild(r1); mq.appendChild(r2);
+    root.appendChild(mq);
+
+    // ========== ABOUT ==========
+    const ab = document.createElement('section');
+    ab.id = 'about';
+    ab.className = 'relative min-h-screen flex flex-col items-center justify-center px-5 sm:px-8 md:px-10 py-20 bg-[#0C0C0C] overflow-hidden';
+
+    const corners = [
+      {s:'https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/moon_icon.11395d36.png',w:'w-[80px] sm:w-[120px] md:w-[210px]',p:'top-[4%] left-[1%] sm:left-[2%] md:left-[4%]',d:.1,x:-80},
+      {s:'https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/p59_1.4659672e.png',w:'w-[70px] sm:w-[100px] md:w-[180px]',p:'bottom-[8%] left-[3%] sm:left-[6%] md:left-[10%]',d:.25,x:-80},
+      {s:'https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/lego_icon-1.703bb594.png',w:'w-[80px] sm:w-[120px] md:w-[210px]',p:'top-[4%] right-[1%] sm:right-[2%] md:right-[4%]',d:.15,x:80},
+      {s:'https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/Group_134-1.2e04f3ce.png',w:'w-[90px] sm:w-[130px] md:w-[220px]',p:'bottom-[8%] right-[3%] sm:right-[6%] md:right-[10%]',d:.3,x:80},
+    ];
+    corners.forEach(c=>{
+      const el = document.createElement('img');
+      el.src=c.s; el.alt=''; el.className=`${c.w} absolute ${c.p} z-10`;
+      el.style.cssText=`opacity:0;transform:translateX(${c.x}px);transition:opacity .9s ${c.d}s cubic-bezier(.25,.1,.25,1),transform .9s ${c.d}s cubic-bezier(.25,.1,.25,1)`;
+      ab.appendChild(el);
+      requestAnimationFrame(()=>{el.style.opacity='1';el.style.transform='translateX(0)'});
+    });
+
+    const ac = document.createElement('div');
+    ac.className = 'relative z-20 flex flex-col items-center gap-8 sm:gap-10 md:gap-14';
+
+    const abHeading = document.createElement('h2');
+    abHeading.className = 'hero-heading font-black uppercase leading-none tracking-tight text-center';
+    abHeading.style.cssText = 'font-size:clamp(2.5rem,10vw,160px);opacity:0;transform:translateY(40px);transition:opacity .7s .1s cubic-bezier(.25,.1,.25,1),transform .7s .1s cubic-bezier(.25,.1,.25,1)';
+    abHeading.textContent = 'About us';
+    ac.appendChild(abHeading);
+
+    // fixed avatars in about section
+    const teamRow = document.createElement('div');
+    teamRow.className = 'flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 md:gap-16 w-full max-w-3xl';
+    teamRow.style.cssText = 'opacity:0;transform:translateY(30px);transition:opacity .7s .2s cubic-bezier(.25,.1,.25,1),transform .7s .2s cubic-bezier(.25,.1,.25,1)';
+
+    const makeMember = (src, name, role, skills, desc) => {
+      const div = document.createElement('div');
+      div.className = 'flex flex-col items-center text-center gap-2';
+      const img = document.createElement('img');
+      img.src = src; img.alt = name;
+      img.className = 'w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] md:w-[140px] md:h-[140px] rounded-full object-cover border-2 border-white/10';
+      div.appendChild(img);
+      const n = document.createElement('h3');
+      n.className = 'text-white font-bold text-lg sm:text-xl md:text-2xl mt-1'; n.textContent = name;
+      div.appendChild(n);
+      const r = document.createElement('p');
+      r.className = 'text-[#B600A8] text-xs sm:text-sm font-medium uppercase tracking-wider'; r.textContent = role;
+      div.appendChild(r);
+      const s = document.createElement('p');
+      s.className = 'text-[#D7E2EA]/50 text-xs leading-relaxed max-w-[200px] sm:max-w-[240px]'; s.textContent = skills;
+      div.appendChild(s);
+      const d = document.createElement('p');
+      d.className = 'text-[#D7E2EA]/60 text-xs leading-relaxed max-w-[200px] sm:max-w-[240px] mt-1'; d.textContent = desc;
+      div.appendChild(d);
+      return div;
+    };
+
+    teamRow.appendChild(makeMember('rehan.png', 'Rehan Khattak', 'Full Stack Developer', 'React • Next.js • Node.js • MongoDB • Express • UI/UX', 'Professional Full Stack Developer specializing in modern, scalable web applications.'));
+    teamRow.appendChild(makeMember('masroor.png', 'Masroor Chandio', 'Lead Generation Specialist', 'Cold Calling • Lead Gen • Appointment Setting • CRM • Sales Outreach', 'Professional Cold Caller helping businesses generate leads and grow client base.'));
+
+    ac.appendChild(teamRow);
+    setTimeout(()=>{teamRow.style.opacity='1';teamRow.style.transform='translateY(0)'},300);
+
+    const abP = document.createElement('p');
+    abP.id = 'aboutText';
+    abP.className = 'text-[#D7E2EA] font-medium text-center leading-relaxed max-w-[560px]';
+    abP.style.cssText = 'font-size:clamp(.85rem,1.6vw,1.35rem)';
+    ABOUT_TEXT.split('').forEach((ch,i)=>{
+      const sp = document.createElement('span');
+      sp.className = 'char-box';
+      const ph = document.createElement('span');
+      ph.className = 'char-phantom';
+      ph.textContent = ch===' '?'\u00A0':ch;
+      const an = document.createElement('span');
+      an.className = 'char-anim';
+      an.textContent = ch===' '?'\u00A0':ch;
+      an.dataset.idx = i;
+      sp.appendChild(ph); sp.appendChild(an);
+      abP.appendChild(sp);
+    });
+    ac.appendChild(abP);
+
+    const abBtn = document.createElement('div');
+    abBtn.style.cssText = 'opacity:0;transform:translateY(30px);transition:opacity .7s .3s cubic-bezier(.25,.1,.25,1),transform .7s .3s cubic-bezier(.25,.1,.25,1)';
+    abBtn.innerHTML = `<button class="contact-btn rounded-full font-medium uppercase tracking-widest text-white px-6 py-2.5 sm:px-8 sm:py-3 md:px-12 md:py-4 text-xs sm:text-sm md:text-base" style="background:linear-gradient(123deg,#18011F 7%,#B600A8 37%,#7621B0 72%,#BE4C00 100%);box-shadow:0 4px 4px rgba(181,1,167,.25),4px 4px 12px #7721B1 inset;outline:2px solid white;outline-offset:-3px">Contact Us</button>`;
+    ac.appendChild(abBtn);
+    ab.appendChild(ac);
+    root.appendChild(ab);
+
+    // ========== SERVICES ==========
+    const sv = document.createElement('section');
+    sv.id = 'services';
+    sv.className = 'bg-white rounded-t-[40px] sm:rounded-t-[50px] md:rounded-t-[60px] px-5 sm:px-8 md:px-10 py-20 sm:py-24 md:py-32';
+    let svHTML = `<h2 class="text-[#0C0C0C] font-black uppercase text-center mb-12 sm:mb-16 md:mb-28" style="font-size:clamp(2.5rem,10vw,160px)">Services</h2><div class="max-w-5xl mx-auto">`;
+    SVCS.forEach((s,i)=>{
+      svHTML += `<div class="sv-item flex items-start gap-4 sm:gap-6 md:gap-16 py-6 sm:py-8 md:py-12${i<SVCS.length-1?' border-b border-[rgba(12,12,12,0.15)]':''}" style="opacity:0;transform:translateY(30px);transition:opacity .7s ${i*.1}s cubic-bezier(.25,.1,.25,1),transform .7s ${i*.1}s cubic-bezier(.25,.1,.25,1)">
+        <span class="font-black text-[#0C0C0C] shrink-0 leading-none" style="font-size:clamp(2.5rem,8vw,140px)">${s.num}</span>
+        <div class="pt-1 sm:pt-2 md:pt-3">
+          <h3 class="font-medium uppercase text-[#0C0C0C]" style="font-size:clamp(.9rem,1.8vw,2.1rem)">${s.title}</h3>
+          <p class="font-light leading-relaxed text-[#0C0C0C] opacity-60 max-w-2xl" style="font-size:clamp(.8rem,1.4vw,1.25rem)">${s.desc}</p>
+        </div>
+      </div>`;
+    });
+    svHTML += '</div>';
+    sv.innerHTML = svHTML;
+    root.appendChild(sv);
+
+    // ========== PROJECTS ==========
+    const pr = document.createElement('section');
+    pr.id = 'projects';
+    pr.className = 'bg-[#0C0C0C] rounded-t-[40px] sm:rounded-t-[50px] md:rounded-t-[60px] -mt-10 sm:-mt-12 md:-mt-14 relative z-10 px-5 sm:px-8 md:px-10 py-20 sm:py-24 md:py-32';
+    pr.innerHTML = `<h2 class="hero-heading font-black uppercase text-center mb-12 sm:mb-16 md:mb-20" style="font-size:clamp(2.5rem,10vw,160px)">Projects</h2><div id="projContainer" class="max-w-6xl mx-auto flex flex-col gap-8 md:gap-12"></div>`;
+    root.appendChild(pr);
+
+    const pc = document.getElementById('projContainer');
+    PROJS.forEach((p,idx)=>{
+      const card = document.createElement('div');
+      card.className = 'rounded-[30px] sm:rounded-[40px] md:rounded-[60px] border-2 border-[#D7E2EA] bg-[#0C0C0C] p-4 sm:p-6 md:p-8 w-full sv-item cursor-pointer';
+      card.style.cssText = `opacity:0;transform:translateY(30px);transition:opacity .7s ${idx*.15}s cubic-bezier(.25,.1,.25,1),transform .7s ${idx*.15}s cubic-bezier(.25,.1,.25,1)`;
+      card.addEventListener('click',()=>window.open(p.live,'_blank'));
+      card.innerHTML = `
+        <div class="flex items-start justify-between mb-4 sm:mb-6 md:mb-8">
+          <div class="flex items-start gap-3 sm:gap-4 md:gap-6">
+            <span class="font-black text-[#D7E2EA] leading-none" style="font-size:clamp(2rem,6vw,140px)">${p.num}</span>
+            <div class="pt-1 sm:pt-2 md:pt-3">
+              <span class="text-[#D7E2EA]/60 text-[10px] sm:text-xs uppercase tracking-widest">${p.cat}</span>
+              <h3 class="text-[#D7E2EA] font-bold uppercase leading-tight mt-0.5 sm:mt-1" style="font-size:clamp(1rem,2vw,2.5rem)">${p.title}</h3>
+              <p class="text-[#D7E2EA]/50 text-xs sm:text-sm mt-1 sm:mt-2 max-w-md leading-relaxed">${p.desc}</p>
+            </div>
+          </div>
+          <button class="live-btn rounded-full border-2 border-[#D7E2EA] text-[#D7E2EA] font-medium uppercase tracking-widest px-4 py-1.5 sm:px-6 sm:py-2 md:px-8 md:py-2.5 text-[10px] sm:text-xs md:text-sm shrink-0 hover:bg-[#D7E2EA]/10 transition-colors cursor-pointer" onclick="event.stopPropagation();window.open('${p.live}','_blank')">Live Project</button>
+        </div>
+        <div class="flex gap-2 sm:gap-3 md:gap-4">
+          <div class="w-[40%] flex flex-col gap-2 sm:gap-3 md:gap-4">
+            <img src="${p.img1}" alt="" loading="lazy" class="w-full rounded-[20px] sm:rounded-[30px] md:rounded-[50px] object-cover cursor-pointer" style="height:clamp(100px,14vw,230px)" onclick="event.stopPropagation();window.open('${p.live}','_blank')" />
+            <img src="${p.img1}" alt="" loading="lazy" class="w-full rounded-[20px] sm:rounded-[30px] md:rounded-[50px] object-cover cursor-pointer" style="height:clamp(120px,18vw,340px)" onclick="event.stopPropagation();window.open('${p.live}','_blank')" />
+          </div>
+          <div class="w-[60%]">
+            <img src="${p.img2}" alt="" loading="lazy" class="w-full h-full rounded-[20px] sm:rounded-[30px] md:rounded-[50px] object-cover cursor-pointer" onclick="event.stopPropagation();window.open('${p.live}','_blank')" />
+          </div>
+        </div>`;
+      pc.appendChild(card);
+    });
+
+    // ========== CONTACT ==========
+    const ct = document.createElement('section');
+    ct.id = 'contact';
+    ct.className = 'bg-white rounded-t-[40px] sm:rounded-t-[50px] md:rounded-t-[60px] px-5 sm:px-8 md:px-10 py-20 sm:py-24 md:py-32';
+    ct.innerHTML = `
+      <h2 class="text-[#0C0C0C] font-black uppercase text-center mb-12 sm:mb-16 md:mb-20" style="font-size:clamp(2.5rem,10vw,160px)">Contact</h2>
+      <div class="max-w-2xl mx-auto flex flex-col items-center space-y-6">
+          <div class="flex items-center gap-4"><div class="w-12 h-12 rounded-full flex items-center justify-center text-white text-lg" style="background:linear-gradient(123deg,#18011F 7%,#B600A8 37%,#7621B0 72%,#BE4C00 100%)">@</div><div><p class="font-medium text-[#0C0C0C] text-sm">Email</p><a href="mailto:rehantkt737@gmail.com" class="text-[#0C0C0C]/60 text-sm hover:underline">rehantkt737@gmail.com</a></div></div>
+          <div class="flex items-center gap-4"><div class="w-12 h-12 rounded-full flex items-center justify-center text-white text-lg" style="background:linear-gradient(123deg,#18011F 7%,#B600A8 37%,#7621B0 72%,#BE4C00 100%)">#</div><div><p class="font-medium text-[#0C0C0C] text-sm">WhatsApp</p><a href="https://wa.me/923018037442" target="_blank" class="text-[#0C0C0C]/60 text-sm hover:underline">+92 301 8037442</a></div></div>
+          <div class="flex items-center gap-4"><div class="w-12 h-12 rounded-full flex items-center justify-center text-white text-lg" style="background:linear-gradient(123deg,#18011F 7%,#B600A8 37%,#7621B0 72%,#BE4C00 100%)">#</div><div><p class="font-medium text-[#0C0C0C] text-sm">WhatsApp</p><a href="https://wa.me/923073630686" target="_blank" class="text-[#0C0C0C]/60 text-sm hover:underline">+92 307 3630686</a></div></div>
+          <div class="flex gap-3 pt-2">
+            <a href="#" class="w-10 h-10 rounded-full flex items-center justify-center border border-[#0C0C0C]/20 text-[#0C0C0C]/40 hover:border-[#B600A8]/40 hover:text-[#B600A8] transition-all text-sm">FB</a>
+            <a href="#" class="w-10 h-10 rounded-full flex items-center justify-center border border-[#0C0C0C]/20 text-[#0C0C0C]/40 hover:border-[#B600A8]/40 hover:text-[#B600A8] transition-all text-sm">IG</a>
+            <a href="#" class="w-10 h-10 rounded-full flex items-center justify-center border border-[#0C0C0C]/20 text-[#0C0C0C]/40 hover:border-[#B600A8]/40 hover:text-[#B600A8] transition-all text-sm">LI</a>
+          </div>
+          <a href="https://wa.me/923018037442" target="_blank" class="inline-block rounded-full font-medium uppercase tracking-widest text-white px-6 py-3 text-xs sm:text-sm mt-4" style="background:linear-gradient(123deg,#18011F 7%,#B600A8 37%,#7621B0 72%,#BE4C00 100%);box-shadow:0 4px 4px rgba(181,1,167,.25),4px 4px 12px #7721B1 inset;outline:2px solid white;outline-offset:-3px">Chat on WhatsApp</a>
+        </div>
+      </div>`;
+    root.appendChild(ct);
+
+    // ========== FOOTER ==========
+    const ft = document.createElement('footer');
+    ft.className = 'bg-[#0C0C0C] px-5 sm:px-8 md:px-10 py-10 text-center';
+    ft.innerHTML = `
+      <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-[#D7E2EA]/30 text-xs">&copy; 2026 ZeroDays Coder. All rights reserved.</p>
+        <div class="flex gap-4 text-xs text-[#D7E2EA]/30">
+          <a href="#" class="hover:text-[#B600A8] transition-colors">Privacy</a>
+          <a href="#" class="hover:text-[#B600A8] transition-colors">Terms</a>
+        </div>
+      </div>`;
+    root.appendChild(ft);
+
+    // ========== ANIMATIONS ==========
+    const abObs = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{if(e.isIntersecting){e.target.style.opacity='1';e.target.style.transform='translateY(0)'}})
+    },{threshold:.2});
+    abObs.observe(abHeading);
+
+    const btnObs = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{if(e.isIntersecting){e.target.style.opacity='1';e.target.style.transform='translateY(0)'}})
+    },{threshold:.2});
+    btnObs.observe(abBtn);
+
+    document.querySelectorAll('.sv-item').forEach(el=>{
+      const obs = new IntersectionObserver((entries)=>{
+        entries.forEach(e=>{if(e.isIntersecting){e.target.style.opacity='1';e.target.style.transform='translateY(0)'}})
+      },{threshold:.12});
+      obs.observe(el);
+    });
+
+    const updateMq = ()=>{
+      const rect = mq.getBoundingClientRect();
+      const offset = (window.scrollY - rect.top + window.innerHeight)*.3;
+      r1.style.transform = `translateX(${offset-200}px)`;
+      r2.style.transform = `translateX(${-(offset-200)}px)`;
+    };
+    window.addEventListener('scroll',updateMq,{passive:true});
+
+    const aboutEl = document.getElementById('aboutText');
+    const charObs = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{
+        if(!entry.isIntersecting) return;
+        const chars = entry.target.querySelectorAll('.char-anim');
+        const total = chars.length;
+        const handler = ()=>{
+          const rect = entry.target.getBoundingClientRect();
+          const wh = window.innerHeight;
+          const progress = Math.max(0,Math.min(1,(wh-rect.top)/(wh+rect.height)));
+          chars.forEach((c,i)=>{
+            c.style.opacity = progress > i/total ? '1' : '0.2';
+          });
+        };
+        handler();
+        window.addEventListener('scroll',handler,{passive:true});
+      });
+    },{threshold:0});
+    if(aboutEl) charObs.observe(aboutEl);
+
+    document.querySelectorAll('.contact-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.getElementById('contact').scrollIntoView({behavior:'smooth'});
+      });
+    });
+  </script>
+</body>
+</html>
